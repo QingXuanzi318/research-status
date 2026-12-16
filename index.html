@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>研究进度看板</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --mute:#6b7280; --line:#e5e7eb;
+          --opd:#2563eb; --free:#16a34a; --other:#9ca3af; --warn:#d97706; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111418; --card:#1a1f26; --ink:#e6e8eb; --mute:#9aa3ae; --line:#2a313a; --other:#5b6572; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:17px; margin:28px 0 10px; }
+  .mute { color:var(--mute); font-size:13px; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; flex:1 1 150px; }
+  .tile b { display:block; font-size:26px; line-height:1.2; }
+  .tile.free b { color:var(--free); } .tile.opd b { color:var(--opd); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:13px; color:var(--mute); font-weight:600; }
+  tr:last-child td { border-bottom:0; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:1px; }
+  .s-opd .dot { background:var(--opd); } .s-free .dot { background:var(--free); } .s-other .dot { background:var(--other); }
+  .s-free { color:var(--free); font-weight:600; }
+  .q { font-size:12px; color:var(--mute); margin-left:6px; }
+  .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; min-width:90px; }
+  .bar i { display:block; height:100%; background:var(--opd); }
+  .btn { display:inline-block; background:var(--free); color:#fff; text-decoration:none; border:0; border-radius:8px;
+         padding:10px 18px; font-size:15px; font-weight:600; cursor:pointer; }
+  .btn[aria-disabled="true"] { background:var(--other); pointer-events:none; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
+  .warn { color:var(--warn); }
+  ul { margin:6px 0 0; padding-left:20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>研究进度看板</h1>
+  <div class="mute" id="updated">正在读取……</div>
+
+  <div class="row" style="margin-top:14px">
+    <div class="tile opd"><span class="mute">我们在用的卡</span><b id="n-opd">–</b></div>
+    <div class="tile free"><span class="mute">空卡</span><b id="n-free">–</b></div>
+    <div class="tile"><span class="mute">其他组员在用</span><b id="n-other">–</b></div>
+    <div class="tile"><span class="mute">补实验预计还需</span><b id="eta">–</b></div>
+    <div class="tile"><span class="mute">距截稿（估计）</span><b id="ddl">–</b></div>
+  </div>
+
+  <h2>一键派满空卡</h2>
+  <div class="box">
+    <a class="btn" id="btn" target="_blank" rel="noopener">派满所有空卡</a>
+    <div class="mute" style="margin-top:8px">
+      点击后会打开 GitHub 的新建 Issue 页面，标题已填好「DISPATCH」，请用你自己的账号点「Create」提交。
+      服务器约 2 分钟内读到后，把队列里已排好的任务派到所有完全空闲的卡上；结果显示在下面。
+      只认你账号提交的请求；不申请新作业、不释放作业、不停任何人的计算。
+      自动派卡程序本来就会每 5 秒补一次空卡，这个按钮用来在它漏派时手动补。
+    </div>
+    <div id="dispatch" style="margin-top:10px"></div>
+  </div>
+
+  <h2>每张卡在跑什么</h2>
+  <table>
+    <thead><tr><th style="width:120px">作业</th><th>卡 0</th><th>卡 1</th><th>卡 2</th><th>卡 3</th></tr></thead>
+    <tbody id="cards"></tbody>
+  </table>
+  <div class="mute" style="margin-top:6px">「已预排」表示这张卡当前任务结束后，下一个 OPD 任务已经排好。</div>
+
+  <h2>补实验进度（R1–R9）</h2>
+  <table>
+    <thead><tr><th style="width:44px">编号</th><th>内容</th><th style="width:150px">进度</th><th>各状态条数</th><th style="width:90px">剩余约</th></tr></thead>
+    <tbody id="exps"></tbody>
+  </table>
+
+  <h2>预计完成时间怎么算的</h2>
+  <div class="box mute" id="etanote"></div>
+</main>
+<script>
+const OWNER = "QingXuanzi318";
+const REPO = "research-status";
+const DATA_BRANCH = "data";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+$("btn").href = `https://github.com/${OWNER}/${REPO}/issues/new?title=DISPATCH&body=` +
+  encodeURIComponent("从看板点击「派满所有空卡」。服务器读到后会在看板上显示结果。");
+
+async function load() {
+  const urls = [
+    `https://api.github.com/repos/${OWNER}/${REPO}/contents/status.json?ref=${DATA_BRANCH}&t=${Date.now()}`,
+    `status.json?t=${Date.now()}`                      // local preview
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, {headers: u.startsWith("https://api.github.com") ? {"Accept": "application/vnd.github.raw+json"} : {}, cache: "no-store"});
+      if (r.ok) return await r.json();
+    } catch (e) {}
+  }
+  throw new Error("读不到状态数据");
+}
+
+function render(d) {
+  const age = (Date.now() - new Date(d.updated.replace(" ", "T") + "+08:00").getTime()) / 60000;
+  $("updated").innerHTML = `数据时间 ${esc(d.updated)}（新加坡时间）` +
+    (age > 15 ? ` <span class="warn">· 已超过 ${Math.round(age)} 分钟没有更新，服务器端可能停了</span>` : "") +
+    (d.dispatcher_alive === false ? ` <span class="warn">· 自动派卡程序未运行</span>` : "");
+  $("n-opd").textContent = d.summary.opd_cards;
+  $("n-free").textContent = d.summary.free_cards;
+  $("n-other").textContent = d.summary.other_cards;
+  $("eta").textContent = `约 ${d.eta.days} 天`;
+  $("ddl").textContent = `${d.eta.days_to_deadline} 天`;
+  $("etanote").innerHTML = esc(d.eta.note) +
+    `<br>当前：剩余约 ${d.eta.remaining_gpu_hours} GPU 小时，${d.eta.parallel_cards} 张卡并行，最长依赖链约 ${d.eta.critical_path_h} 小时。` +
+    (d.disk ? `<br>项目盘余量 ${d.disk.project_free_gb} GB（新训练要求 ≥${d.disk.new_training_min} GB，权重合并要求 ≥${d.disk.ties_merge_min} GB）。` : "");
+  $("cards").innerHTML = d.jobs.map(j => {
+    const head = `<td><b>${esc(j.name)}</b><br><span class="mute">${esc(j.state)}${j.days_left != null ? ` · 剩 ${j.days_left} 天` : ""}</span></td>`;
+    if (!j.cards.length) return `<tr>${head}<td colspan="4" class="mute">${j.state === "排队中" ? "还在排队，未分到卡" : "读不到状态"}</td></tr>`;
+    const cells = [0,1,2,3].map(i => {
+      const c = j.cards.find(x => x.card === i);
+      if (!c) return "<td></td>";
+      return `<td class="s-${c.state}"><span class="dot"></span>${esc(c.text)}${c.next_queued ? '<span class="q">已预排</span>' : ""}</td>`;
+    }).join("");
+    return `<tr>${head}${cells}</tr>`;
+  }).join("");
+  $("exps").innerHTML = d.experiments.map(e => {
+    const prog = e.pct == null ? `<span class="mute">${esc(e.note)}</span>` :
+      `<div class="bar"><i style="width:${e.pct}%"></i></div><span class="mute">${e.done}/${e.total} 项完成</span>`;
+    const cnt = Object.entries(e.counts).map(([k, v]) => `${esc(k)} ${v}`).join("，");
+    return `<tr><td><b>${esc(e.key)}</b></td><td>${esc(e.label)}</td><td>${prog}</td><td class="mute">${cnt}</td>` +
+           `<td>${e.left_h == null ? "–" : e.left_h === 0 ? "完成" : e.left_h + " 小时"}</td></tr>`;
+  }).join("");
+  const L = d.last_dispatch;
+  $("dispatch").innerHTML = L ? `<b>最近一次请求</b> ${esc(L.request)}，${esc(L.at)} 处理${L.dry_run ? "（演练，未实际派）" : ""}：<ul>` +
+    L.result.map(x => `<li>${esc(x)}</li>`).join("") + "</ul>" : `<span class="mute">还没有派卡请求。</span>`;
+}
+
+async function tick() {
+  try { render(await load()); }
+  catch (e) { $("updated").innerHTML = `<span class="warn">${esc(e.message)}，稍后自动重试</span>`; }
+}
+tick(); setInterval(tick, 120000);
+</script>
+</body>
+</html>
