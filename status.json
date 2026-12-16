@@ -1,0 +1,268 @@
+{
+ "updated": "2026-12-19 19:08:34",
+ "tz": "UTC+8",
+ "summary": {
+  "opd_cards": 11,
+  "hold_cards": 0,
+  "free_cards": 0,
+  "other_cards": 1,
+  "total_cards": 12
+ },
+ "jobs": [
+  {
+   "name": "作业 1",
+   "state": "运行中",
+   "days_left": 0.6,
+   "executor_online": true,
+   "cards": [
+    {
+     "card": 0,
+     "state": "opd",
+     "text": "OPD：主线训练/评测（审稿前已排）",
+     "next_queued": true
+    },
+    {
+     "card": 1,
+     "state": "opd",
+     "text": "OPD：主线训练/评测（审稿前已排）",
+     "next_queued": true
+    },
+    {
+     "card": 2,
+     "state": "opd",
+     "text": "OPD：R9 外部方法对比",
+     "next_queued": true
+    },
+    {
+     "card": 3,
+     "state": "opd",
+     "text": "OPD：R9 外部方法对比",
+     "next_queued": true
+    }
+   ]
+  },
+  {
+   "name": "作业 2",
+   "state": "运行中",
+   "days_left": 6.6,
+   "executor_online": true,
+   "cards": [
+    {
+     "card": 0,
+     "state": "other",
+     "text": "疑似他人残留进程",
+     "next_queued": true
+    },
+    {
+     "card": 1,
+     "state": "opd",
+     "text": "OPD：主线训练/评测（审稿前已排）",
+     "next_queued": true
+    },
+    {
+     "card": 2,
+     "state": "opd",
+     "text": "OPD：主线训练/评测（审稿前已排）",
+     "next_queued": true
+    },
+    {
+     "card": 3,
+     "state": "opd",
+     "text": "OPD：主线训练/评测（审稿前已排）",
+     "next_queued": true
+    }
+   ]
+  },
+  {
+   "name": "作业 3",
+   "state": "运行中",
+   "days_left": 7.9,
+   "executor_online": true,
+   "cards": [
+    {
+     "card": 0,
+     "state": "opd",
+     "text": "OPD：主线训练/评测（审稿前已排）",
+     "next_queued": true
+    },
+    {
+     "card": 1,
+     "state": "opd",
+     "text": "OPD：主线训练/评测（审稿前已排）",
+     "next_queued": true
+    },
+    {
+     "card": 2,
+     "state": "opd",
+     "text": "OPD：主线训练/评测（审稿前已排）",
+     "next_queued": true
+    },
+    {
+     "card": 3,
+     "state": "opd",
+     "text": "OPD：主线训练/评测（审稿前已排）",
+     "next_queued": true
+    }
+   ]
+  },
+  {
+   "name": "作业 4",
+   "state": "运行中",
+   "days_left": 11.8,
+   "executor_online": false,
+   "cards": []
+  }
+ ],
+ "experiments": [
+  {
+   "key": "R1",
+   "label": "少步数对手对比",
+   "total": 7,
+   "done": 7,
+   "pct": 100,
+   "counts": {
+    "完成": 7
+   },
+   "left_h": 0.0,
+   "note": ""
+  },
+  {
+   "key": "R2",
+   "label": "同卡速度测量",
+   "total": 4,
+   "done": 4,
+   "pct": 100,
+   "counts": {
+    "完成": 4
+   },
+   "left_h": 0.0,
+   "note": ""
+  },
+  {
+   "key": "R3",
+   "label": "改动量与保持度对照图",
+   "total": 3,
+   "done": 3,
+   "pct": 100,
+   "counts": {
+    "完成": 3
+   },
+   "left_h": 0.0,
+   "note": ""
+  },
+  {
+   "key": "R4",
+   "label": "分阶段互换诊断",
+   "total": 5,
+   "done": 5,
+   "pct": 100,
+   "counts": {
+    "完成": 5
+   },
+   "left_h": 0.0,
+   "note": ""
+  },
+  {
+   "key": "R5",
+   "label": "第二个随机种子复现",
+   "total": 2,
+   "done": 2,
+   "pct": 100,
+   "counts": {
+    "完成": 2
+   },
+   "left_h": 0.0,
+   "note": ""
+  },
+  {
+   "key": "R6",
+   "label": "权重合并对照",
+   "total": 10,
+   "done": 10,
+   "pct": 100,
+   "counts": {
+    "完成": 10
+   },
+   "left_h": 0.0,
+   "note": ""
+  },
+  {
+   "key": "R7",
+   "label": "仅真值训练对照",
+   "total": 8,
+   "done": 5,
+   "pct": 62,
+   "counts": {
+    "完成": 5,
+    "待派": 3
+   },
+   "left_h": 6.0,
+   "note": ""
+  },
+  {
+   "key": "R8",
+   "label": "针对性修复（看 R4 结果再定）",
+   "total": 0,
+   "done": 0,
+   "pct": null,
+   "counts": {},
+   "left_h": null,
+   "note": "R4 已全部完成，待审核方判定"
+  },
+  {
+   "key": "R9",
+   "label": "外部方法对比",
+   "total": 20,
+   "done": 17,
+   "pct": 85,
+   "counts": {
+    "完成": 17,
+    "待派": 1,
+    "运行中": 2
+   },
+   "left_h": 4.0,
+   "note": ""
+  },
+  {
+   "key": "附2",
+   "label": "采样随机性（种子方差）",
+   "total": 6,
+   "done": 6,
+   "pct": 100,
+   "counts": {
+    "完成": 6
+   },
+   "left_h": 0.0,
+   "note": ""
+  },
+  {
+   "key": "附",
+   "label": "连续多轮编辑",
+   "total": 4,
+   "done": 4,
+   "pct": 100,
+   "counts": {
+    "完成": 4
+   },
+   "left_h": 0.0,
+   "note": ""
+  }
+ ],
+ "disk": {
+  "project_free_gb": 1005,
+  "new_training_min": 150,
+  "ties_merge_min": 160
+ },
+ "eta": {
+  "remaining_gpu_hours": 10.0,
+  "parallel_cards": 11,
+  "critical_path_h": 3.0,
+  "days": 0.1,
+  "finish": "2026-12-19",
+  "deadline": "2027-03-01",
+  "days_to_deadline": 72,
+  "note": "粗估：取「剩余预估 GPU 小时 ÷ 当前 OPD 在用卡数」和「最长先后依赖链」两者的较大值；训练按每项约 8 小时计；项目盘空间不够时相关任务会等待，不计入；不含 R8（是否做要看 R4）、论文最终测试集评测和写作。截稿日按 2027-03-01 估计（官方未公布）。"
+ },
+ "dispatcher_alive": true,
+ "last_dispatch": null
+}
