@@ -72,7 +72,9 @@
   </table>
   <div class="mute" style="margin-top:6px">「已预排」表示这张卡当前任务结束后，下一个 OPD 任务已经排好。</div>
 
-  <h2>补实验进度（R1–R9）</h2>
+  <h2>补实验进度（R1–R9）
+    <button class="btn" id="export" type="button" style="font-size:13px;padding:6px 12px;margin-left:10px;vertical-align:2px;background:var(--opd)">导出进度（Markdown）</button>
+  </h2>
   <table>
     <thead><tr><th style="width:44px">编号</th><th>内容</th><th style="width:150px">进度</th><th>各状态条数</th><th style="width:90px">剩余约</th></tr></thead>
     <tbody id="exps"></tbody>
@@ -106,7 +108,53 @@ async function load() {
   throw new Error("读不到状态数据");
 }
 
+let LAST = null;
+
+function toMarkdown(d) {
+  const L = [];
+  L.push(`# 研究进度（${d.updated}，新加坡时间）`, "");
+  L.push("## 总览", "", "| 项目 | 数值 |", "|---|---|");
+  L.push(`| 我们在用的卡 | ${d.summary.opd_cards} |`, `| 空卡 | ${d.summary.free_cards} |`,
+         `| 其他组员在用 | ${d.summary.other_cards} |`, `| 补实验预计还需 | 约 ${d.eta.days} 天 |`,
+         `| 距截稿（估计 ${d.eta.deadline}） | ${d.eta.days_to_deadline} 天 |`);
+  if (d.disk) L.push(`| 项目盘余量 | ${d.disk.project_free_gb} GB |`);
+  L.push("", "## 补实验进度", "", "| 编号 | 内容 | 完成 | 各状态条数 | 剩余约 |", "|---|---|---|---|---|");
+  for (const e of d.experiments) {
+    const done = e.pct == null ? e.note : `${e.done}/${e.total}（${e.pct}%）`;
+    const cnt = Object.entries(e.counts).map(([k, v]) => `${k} ${v}`).join("，") || "–";
+    const left = e.left_h == null ? "–" : e.left_h === 0 ? "完成" : `${e.left_h} 小时`;
+    L.push(`| ${e.key} | ${e.label} | ${done} | ${cnt} | ${left} |`);
+  }
+  L.push("", "## 每张卡在跑什么", "", "| 作业 | 状态 | 卡 0 | 卡 1 | 卡 2 | 卡 3 |", "|---|---|---|---|---|---|");
+  for (const j of d.jobs) {
+    const st = j.state + (j.days_left != null ? `，剩 ${j.days_left} 天` : "");
+    const cells = [0,1,2,3].map(i => { const c = j.cards.find(x => x.card === i);
+      return c ? c.text + (c.next_queued ? "（已预排）" : "") : (j.cards.length ? "" : "–"); });
+    L.push(`| ${j.name} | ${st} | ${cells.join(" | ")} |`);
+  }
+  if (d.last_dispatch) {
+    L.push("", "## 最近一次派卡请求", "", `${d.last_dispatch.request}，${d.last_dispatch.at} 处理：`, "");
+    for (const x of d.last_dispatch.result) L.push(`- ${x}`);
+  }
+  L.push("", "## 说明", "", d.eta.note,
+         `当前剩余约 ${d.eta.remaining_gpu_hours} GPU 小时，${d.eta.parallel_cards} 张卡并行，最长依赖链约 ${d.eta.critical_path_h} 小时。`, "");
+  return L.join("\n");
+}
+
+$("export").onclick = async () => {
+  let d = LAST;
+  try { d = await load(); render(d); } catch (e) {}
+  if (!d) { alert("还没读到数据，稍后再试"); return; }
+  const blob = new Blob([toMarkdown(d)], {type: "text/markdown;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `研究进度_${d.updated.replace(/[-: ]/g, "").slice(0, 12)}.md`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
 function render(d) {
+  LAST = d;
   const age = (Date.now() - new Date(d.updated.replace(" ", "T") + "+08:00").getTime()) / 60000;
   $("updated").innerHTML = `数据时间 ${esc(d.updated)}（新加坡时间）` +
     (age > 15 ? ` <span class="warn">· 已超过 ${Math.round(age)} 分钟没有更新，服务器端可能停了</span>` : "") +
