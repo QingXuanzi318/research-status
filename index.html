@@ -27,7 +27,7 @@
   th { font-size:13px; color:var(--mute); font-weight:600; }
   tr:last-child td { border-bottom:0; }
   .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:1px; }
-  .s-opd .dot { background:var(--opd); } .s-free .dot { background:var(--free); } .s-other .dot { background:var(--other); }
+  .s-opd .dot, .s-hold .dot { background:var(--opd); } .s-hold { color:var(--warn); } .s-free .dot { background:var(--free); } .s-other .dot { background:var(--other); }
   .s-free { color:var(--free); font-weight:600; }
   .q { font-size:12px; color:var(--mute); margin-left:6px; }
   .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; min-width:90px; }
@@ -63,6 +63,13 @@
       自动派卡程序本来就会每 5 秒补一次空卡，这个按钮用来在它漏派时手动补。
     </div>
     <div id="dispatch" style="margin-top:10px"></div>
+  </div>
+
+  <h2>占卡规则</h2>
+  <div class="box">
+    <b>磁盘空间不够时立即占卡</b>（2026-12-16 定）：项目盘空间不足、OPD 任务无法继续时，立即在这张卡上启动占卡程序。它只占住显卡、不做计算，防止卡被别人拿走；
+    空间一恢复、队列里有能启动的任务，占卡程序在 1 分钟内自动退出，真任务马上接上。下表中标为「OPD 占卡中」的卡就是这种情况。
+    <div class="mute" style="margin-top:6px">其他规则：OPD 的待领任务排在其他组员的待领任务之前；他人正在运行的计算一律不动；不新申请或释放作业。</div>
   </div>
 
   <h2>每张卡在跑什么</h2>
@@ -118,7 +125,7 @@ function toMarkdown(d) {
   const L = [];
   L.push(`# 研究进度（${d.updated}，新加坡时间）`, "");
   L.push("## 总览", "", "| 项目 | 数值 |", "|---|---|");
-  L.push(`| 我们在用的卡 | ${d.summary.opd_cards} |`, `| 空卡 | ${d.summary.free_cards} |`,
+  L.push(`| 我们在用的卡 | ${d.summary.opd_cards}${d.summary.hold_cards ? `（其中占卡 ${d.summary.hold_cards}）` : ""} |`, `| 空卡 | ${d.summary.free_cards} |`,
          `| 其他组员在用 | ${d.summary.other_cards} |`, `| 补实验预计还需 | 约 ${d.eta.days} 天 |`,
          `| 距截稿（估计 ${d.eta.deadline}） | ${d.eta.days_to_deadline} 天 |`);
   if (d.disk) L.push(`| 项目盘余量 | ${d.disk.project_free_gb} GB |`);
@@ -163,7 +170,7 @@ function render(d) {
   $("updated").innerHTML = `数据时间 ${esc(d.updated)}（新加坡时间）` +
     (age > 15 ? ` <span class="warn">· 已超过 ${Math.round(age)} 分钟没有更新，服务器端可能停了</span>` : "") +
     (d.dispatcher_alive === false ? ` <span class="warn">· 自动派卡程序未运行</span>` : "");
-  $("n-opd").textContent = d.summary.opd_cards;
+  $("n-opd").textContent = d.summary.opd_cards + (d.summary.hold_cards ? `（其中占卡 ${d.summary.hold_cards}）` : "");
   $("n-free").textContent = d.summary.free_cards;
   $("n-other").textContent = d.summary.other_cards;
   $("eta").textContent = `约 ${d.eta.days} 天`;
